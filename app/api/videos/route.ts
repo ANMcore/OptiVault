@@ -1,0 +1,27 @@
+import { NextResponse } from "next/server";
+import { PrismaClient } from "@prisma/client";
+import { auth } from "@clerk/nextjs/server";
+
+const prisma = new PrismaClient();
+
+export async function GET() {
+  const { userId } = await auth();
+  if (!userId) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  try {
+    const videos = await prisma.video.findMany({
+      orderBy: { createdAt: "desc" },
+    });
+    return NextResponse.json(videos);
+  } catch (err) {
+    console.error("Error fetching videos:", err);
+    return NextResponse.json(
+      { error: "Error fetching videos" },
+      { status: 500 }
+    );
+  } finally {
+    await prisma.$disconnect();
+  }
+}
